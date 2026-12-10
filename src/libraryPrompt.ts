@@ -49,10 +49,12 @@ export function libraryConventionText(
   return lines.join("\n");
 }
 
+export const LIBRARY_PROMPT_SECTION_ORDER = 8000;
+
 export interface LibraryPromptHost {
   get: (name: string) => unknown;
   on: (event: "system-prompt/assemble", listener: (
-    assembly: { sections: Array<{ name: string; text: string }> },
+    assembly: { sections: Array<{ name: string; order?: number; text: string }> },
     context: { agent?: { session: { id: string } } },
     next: () => Promise<unknown>,
   ) => Promise<unknown>) => () => void;
@@ -68,9 +70,13 @@ export function registerLibraryPrompt(ctx: LibraryPromptHost, source: LibraryPro
     const state = id === undefined || ownership === undefined ? undefined : await ownership.read().catch(() => undefined);
     if (id !== undefined && state?.added.includes("oil-oil/dsh-oil-creator")
       && state.sessionBindings[id] === "oil-oil/dsh-oil-creator") {
-      assembly.sections.push({ name: "oil:library", text: libraryConventionText(
-        resolvePromptLibraryRoot(source), source.dataDir, source.cachedScriptRules, source.cachedEnabledPlatforms,
-      ) });
+      assembly.sections.push({
+        name: "oil:library",
+        order: LIBRARY_PROMPT_SECTION_ORDER,
+        text: libraryConventionText(
+          resolvePromptLibraryRoot(source), source.dataDir, source.cachedScriptRules, source.cachedEnabledPlatforms,
+        ),
+      });
     }
     return next();
   });

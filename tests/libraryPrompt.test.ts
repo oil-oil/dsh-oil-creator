@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  LIBRARY_PROMPT_SECTION_ORDER,
   libraryConventionText,
   registerLibraryPrompt,
   resolvePromptLibraryRoot,
@@ -59,9 +60,15 @@ describe("registerLibraryPrompt", () => {
       on(_event, handle) { listener = handle; return () => undefined; },
     }, { libraryRoot: "/lib", dataDir: "/data" });
     for (const id of ["own", "other", "native", undefined]) {
-      const assembly = { sections: [] as Array<{ name: string; text: string }> };
+      const assembly = { sections: [] as Array<{ name: string; order?: number; text: string }> };
       await listener!(assembly, id === undefined ? {} : { agent: { session: { id } } }, async () => assembly);
-      expect(assembly.sections).toEqual(id === "own" ? [{ name: "oil:library", text: libraryConventionText("/lib", "/data") }] : []);
+      expect(assembly.sections).toEqual(id === "own"
+        ? [{ name: "oil:library", order: LIBRARY_PROMPT_SECTION_ORDER, text: libraryConventionText("/lib", "/data") }]
+        : []);
+      if (id === "own") {
+        expect(Number.isFinite(assembly.sections[0]?.order)).toBe(true);
+        expect(JSON.parse(JSON.stringify(assembly.sections[0]))).toEqual(assembly.sections[0]);
+      }
     }
     state.added = [];
     const assembly = { sections: [] };
